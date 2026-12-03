@@ -33,7 +33,7 @@ const Introduzione: React.FC<ScreenProps> = ({ setPage }) => {
         </div>
         <div className="p-4 bg-slate-50 rounded-lg border border-slate-200">
             <h4 className="font-bold text-gray-800">Fase 2: Approfondimenti</h4>
-            <p className="text-sm mt-1">Con l&apos;unico test completo <strong>Indietro nel Tempo</strong> individui in un solo ciclo età dell&apos;evento causa, giorno esatto, testimone chiave, reazione al torto ed eventuali altri eventi analoghi.</p>
+            <p className="text-sm mt-1">Puoi eseguire liberamente i test di approfondimento sull'evento causa e sulla reazione al torto: <strong>Indietro nel Tempo</strong>, <strong>Test Quale Giorno</strong> e <strong>Testimone &amp; Torto</strong>.</p>
         </div>
         <div className="p-4 bg-slate-50 rounded-lg border border-slate-200">
             <h4 className="font-bold text-gray-800">Fase 3: Check-in e nuovo ciclo (anteprima non attiva)</h4>

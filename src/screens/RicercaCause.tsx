@@ -13,9 +13,23 @@ const RicercaCause: React.FC<ScreenProps> = ({ setPage, completedTests = {} }) =
     {
       id: 'indagineSingola',
       title: 'Indietro nel Tempo',
-      description: 'Unico test completo: Età, Giorno esatto, Testimone e Reazione al Torto (fino a 3 eventi analoghi).',
+      description: 'Ciclo completo: Età, Giorno esatto, Testimone e Torto.',
       icon: '⏳',
-      details: 'Il percorso investigativo completo per trovare l\'origine nel passato collegata al sigillo e al punto distonico emersi.'
+      details: 'Il percorso investigativo completo per trovare l\'origine del blocco emotivo.'
+    },
+    {
+      id: 'qualeGiorno',
+      title: 'Test Quale Giorno',
+      description: 'Ricerca autonoma della stagione, mese e giorno dell\'evento.',
+      icon: '📅',
+      details: 'Utile quando hai già l\'età ma vuoi scendere nel dettaglio del momento esatto.'
+    },
+    {
+      id: 'testimone',
+      title: 'Testimone & Torto',
+      description: 'Ricerca della figura di riferimento collegata all\'evento causa.',
+      icon: '👤',
+      details: 'Indaga su chi era presente e quale reazione emotiva hai avuto (Giustificato/Non Giustificato).'
     }
   ];
 

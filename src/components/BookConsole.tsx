@@ -220,7 +220,7 @@ export const BookConsole: React.FC<BookConsoleProps> = ({ onSelectTest, complete
                   <span className="text-2xl flex-shrink-0">🧭</span>
                   <div className="text-left min-w-0">
                     <h4 className="font-bold text-sm sm:text-base">Vai alla Ricerca Cause</h4>
-                    <p className="text-xs text-indigo-100">Indietro nel Tempo — Unico test completo (Età, Giorno, Testimone e Torto)</p>
+                    <p className="text-xs text-indigo-100">Indietro nel Tempo, Quale Giorno, Testimone &amp; Torto</p>
                   </div>
                 </div>
                 <span className="text-xl flex-shrink-0 group-hover:translate-x-1 transition-transform">→</span>
