@@ -106,16 +106,30 @@ const TestSigilliVincoli: React.FC<ScreenProps> = ({ setPage }) => {
     const currentSigilli: Record<string, string> = {};
     const nome = userData.nome ? userData.nome : 'Amico';
     const distoniaRef = userData.puntoDistonicoFinale;
+    const hasDistonia = Boolean(distoniaRef && distoniaRef !== 'Nessun punto distonico');
+    const problemaTrimmed = (userData.problema || '').trim();
 
     guardRef.current?.cancel();
     const guard = new SessionGuard(() => voiceService.cancel());
     guardRef.current = guard;
 
     try {
-      if (distoniaRef && distoniaRef !== 'Nessun punto distonico') {
-        await voiceService.speak(`Caro inconscio di ${nome}, in relazione all'area emersa (${distoniaRef}), adesso scopriamo quali sigilli, complessi o blocchi emotivi sono presenti in te.`);
+      if (problemaTrimmed && hasDistonia) {
+        await voiceService.speak(
+          `Caro inconscio di ${nome}, in relazione all'area emersa (${distoniaRef}) e al problema indicato (${problemaTrimmed}), quali dei seguenti sigilli o blocchi emotivi ritieni esserne la causa?`
+        );
+      } else if (problemaTrimmed) {
+        await voiceService.speak(
+          `Caro inconscio di ${nome}, in relazione a ${problemaTrimmed}, verifichiamo da quali sigilli o complessi dipende.`
+        );
+      } else if (hasDistonia) {
+        await voiceService.speak(
+          `Caro inconscio di ${nome}, in relazione all'area emersa (${distoniaRef}), adesso scopriamo quali sigilli, complessi o blocchi emotivi sono presenti in te.`
+        );
       } else {
-        await voiceService.speak(`Caro inconscio di ${nome}, ora verifichiamo quali sigilli o complessi emotivi sono presenti in te.`);
+        await voiceService.speak(
+          `Caro inconscio di ${nome}, ora verifichiamo quali sigilli o complessi emotivi sono presenti in te.`
+        );
       }
       if (guard.isCancelled()) return;
 
@@ -126,8 +140,12 @@ const TestSigilliVincoli: React.FC<ScreenProps> = ({ setPage }) => {
         disistima: `È la mancanza di autostima? Sì o no, attendo risposta.`
       };
 
-      await voiceService.speak(`Caro inconscio, individuiamo i vincoli emotivi attivi.`);
-      if (guard.isCancelled()) return;
+      if (!problemaTrimmed) {
+        await voiceService.speak(`Caro inconscio, individuiamo i vincoli emotivi attivi.`);
+        if (guard.isCancelled()) return;
+      } else {
+        if (!await guard.delay(600)) return;
+      }
 
       for (const sigillo of Object.keys(sigilliMapping) as SigilloKey[]) {
         setMessage(`Indagine in corso: ${sigilliMapping[sigillo]}...`);
@@ -218,6 +236,21 @@ const TestSigilliVincoli: React.FC<ScreenProps> = ({ setPage }) => {
           I sigilli sono complessi emotivi inconsci legati a vissuti del passato. Questo test opera in completa autonomia per individuare quali vincoli emotivi sono attivi dentro di te.
         </p>
       </InfoBox>
+
+      {((userData.problema || '').trim() || (userData.puntoDistonicoFinale && userData.puntoDistonicoFinale !== 'Nessun punto distonico')) && (
+        <div className="my-3 flex flex-wrap gap-2">
+          {userData.puntoDistonicoFinale && userData.puntoDistonicoFinale !== 'Nessun punto distonico' && (
+            <span className="inline-block text-xs font-bold text-purple-900 bg-purple-50 border border-purple-200 rounded-lg px-3 py-1.5">
+              Area emersa: {userData.puntoDistonicoFinale}
+            </span>
+          )}
+          {(userData.problema || '').trim() && (
+            <span className="inline-block text-xs font-bold text-purple-900 bg-purple-50 border border-purple-200 rounded-lg px-3 py-1.5">
+              Problema indicato: {(userData.problema || '').trim()}
+            </span>
+          )}
+        </div>
+      )}
 
       {/* Camera View */}
       <div className="my-6">

@@ -145,16 +145,18 @@ const TestPuntiDistonici: React.FC<ScreenProps> = ({ setPage }) => {
     });
     setResults(currentPuntiDistonici);
     const nome = userData.nome ? userData.nome : 'Amico';
+    const problemaTrimmed = (userData.problema || '').trim();
 
     guardRef.current?.cancel();
     const guard = new SessionGuard(() => voiceService.cancel());
     guardRef.current = guard;
     try {
-      await voiceService.speak(
-        applicableKeys.length === 5
+      const openingPrompt = problemaTrimmed
+        ? `Caro inconscio di ${nome}, in relazione al problema dichiarato (${problemaTrimmed}), su quali dei seguenti punti distonici ritieni di dover agire?`
+        : applicableKeys.length === 5
           ? `Caro inconscio di ${nome}, adesso verifichiamo le 5 aree fondamentali della tua vita per individuare eventuali punti distonici.`
-          : `Caro inconscio di ${nome}, adesso verifichiamo le ${applicableKeys.length} aree applicabili della tua vita per individuare eventuali punti distonici.`
-      );
+          : `Caro inconscio di ${nome}, adesso verifichiamo le ${applicableKeys.length} aree applicabili della tua vita per individuare eventuali punti distonici.`;
+      await voiceService.speak(openingPrompt);
       if (guard.isCancelled()) return;
 
       for (const punto of Object.keys(puntiMapping) as PuntoKey[]) {
@@ -272,6 +274,14 @@ const TestPuntiDistonici: React.FC<ScreenProps> = ({ setPage }) => {
           Posizionati in piedi di fronte alla webcam con il busto centrato. Il test indaga in ordine le 5 aree fondamentali della vita: <strong>famiglia d'origine</strong>; <strong>famiglia acquisita</strong> (matrimonio o convivenza: partner, eventuali figli, suoceri e altri parenti acquisiti); <strong>relazioni sentimentali e affettive</strong>; <strong>relazioni passionali e sessuali</strong>; <strong>autorealizzazione, hobby e lavoro</strong>. Se un'area non riguarda la tua situazione attuale (es. famiglia acquisita assente), puoi contrassegnarla come <strong>Non applicabile</strong> prima di iniziare.
         </p>
       </InfoBox>
+
+      {(userData.problema || '').trim() && (
+        <div className="my-3">
+          <p className="inline-block text-xs font-bold text-cyan-900 bg-cyan-50 border border-cyan-200 rounded-lg px-3 py-1.5">
+            Problema dichiarato: {(userData.problema || '').trim()}
+          </p>
+        </div>
+      )}
 
       {/* Selezione aree non applicabili (prima dell'avvio) */}
       <div className="my-4 p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">

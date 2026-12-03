@@ -12,21 +12,9 @@ const ApprofondimentiScreen: React.FC<ScreenProps> = ({ setPage }) => {
   const sections = [
     {
       id: 'indagineSingola',
-      title: '1. Indietro nel Tempo',
-      description: 'Indagine completa nel passato per individuare età, data, testimone e reazione al torto.',
+      title: 'Indietro nel Tempo — Unico Test Completo',
+      description: 'Indagine completa nel passato per individuare età, giorno esatto, testimone, reazione al torto ed eventuali altri eventi analoghi (fino a 3).',
       icon: '⏳'
-    },
-    {
-      id: 'qualeGiorno',
-      title: '2. Test Quale Giorno',
-      description: 'Ricerca la stagione, il mese e la data esatta dell\'evento.',
-      icon: '📅'
-    },
-    {
-      id: 'testimone',
-      title: '3. Testimone & Torto',
-      description: 'Identifica la figura di riferimento e la tua reazione emotiva.',
-      icon: '👤'
     }
   ];
 
@@ -38,7 +26,7 @@ const ApprofondimentiScreen: React.FC<ScreenProps> = ({ setPage }) => {
             Fase 2 del Percorso
           </span>
           <h2 className="text-2xl font-serif font-black text-gray-900 leading-tight">Approfondimenti sull'Evento</h2>
-          <p className="text-sm text-slate-600 mt-1">Esplora le radici del tuo blocco emotivo attraverso indagini specifiche.</p>
+          <p className="text-sm text-slate-600 mt-1">Esplora le radici del tuo blocco emotivo attraverso l&apos;indagine unificata nel passato.</p>
         </div>
         <button
           onClick={() => setPage(0)}
@@ -48,7 +36,7 @@ const ApprofondimentiScreen: React.FC<ScreenProps> = ({ setPage }) => {
         </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+      <div className="grid grid-cols-1 gap-4 mb-8">
         {sections.map((s) => {
           const isDone = !!userData.completedTests?.[s.id];
           return (

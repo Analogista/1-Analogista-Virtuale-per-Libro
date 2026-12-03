@@ -33,6 +33,8 @@ const initialUserData: UserData = {
   giornoEvento: '',
   giustificatoTorto: '',
   avreiDovutoGiustificare: '',
+  votoRisoluzioneProblema: 'non misurato',
+  indaginiPassato: {},
   completedTests: {},
   aiSummary: '',
   hasContactedMax: false,
@@ -67,6 +69,14 @@ export const UserProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             ...initialUserData.sigilli,
             ...(parsedData.sigilli || {}),
           },
+          indaginiPassato:
+            parsedData.indaginiPassato && typeof parsedData.indaginiPassato === 'object'
+              ? parsedData.indaginiPassato
+              : {},
+          votoRisoluzioneProblema:
+            parsedData.votoRisoluzioneProblema !== undefined
+              ? parsedData.votoRisoluzioneProblema
+              : 'non misurato',
         };
       }
     } catch (error) {
