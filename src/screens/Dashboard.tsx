@@ -15,8 +15,6 @@ import TestNome from './TestNome';
 import TestPuntiDistonici from './TestPuntiDistonici';
 import TestSigilliVincoli from './TestSigilliVincoli';
 import IndagineSingola from './IndagineSingola';
-import QualeGiorno from './QualeGiorno';
-import TestimoneChiave from './TestimoneChiave';
 import RicercaCause from './RicercaCause';
 import Fase3Prova from './Fase3Prova';
 import { BookConsole } from '../components/BookConsole';
@@ -55,10 +53,8 @@ const tests: TestItem[] = [
   { id: 'puntiDistonici', title: 'Test Punti Distonici', description: 'Indagine sulle 5 aree: famiglia d\'origine, famiglia acquisita, relazioni sentimentali e affettive, relazioni passionali e sessuali, autorealizzazione, hobby e lavoro', component: TestPuntiDistonici, icon: '🎯' },
   { id: 'sigilli', title: 'Test Sigilli e Vincoli', description: 'Sensi di colpa, paura dell\'abbandono, timore del giudizio, mancanza di autostima', component: TestSigilliVincoli, icon: '🔐' },
 
-  // Linea del Tempo & Indagini nel Tempo
-  { id: 'indagineSingola', title: 'Indietro nel Tempo', description: 'Ciclo completo: Età, Giorno esatto, Testimone e Torto', component: IndagineSingola, icon: '⏳' },
-  { id: 'qualeGiorno', title: 'Test Quale Giorno', description: 'Ricerca autonoma della stagione, mese e giorno dell\'evento', component: QualeGiorno, icon: '📅' },
-  { id: 'testimone', title: 'Testimone & Torto', description: 'Ricerca del ruolo di riferimento e delle due domande sulla reazione al torto', component: TestimoneChiave, icon: '👤' },
+  // Linea del Tempo & Indagine Completa nel Tempo (Unico Test Fase 2)
+  { id: 'indagineSingola', title: 'Indietro nel Tempo', description: 'Unico test: Età, Giorno esatto, Testimone, Torto ed Eventi analoghi', component: IndagineSingola, icon: '⏳' },
 ];
 
 const Dashboard: React.FC = () => {
@@ -113,6 +109,10 @@ const Dashboard: React.FC = () => {
         navigate('/risultati');
         return;
       }
+      if (destination === 'qualeGiorno' || destination === 'testimone') {
+        setActiveTest('indagineSingola');
+        return;
+      }
       if (destination === 'ricercaCause' || destination === 'fase3' || tests.some(t => t.id === destination)) {
         setActiveTest(destination);
         return;
@@ -159,7 +159,7 @@ const Dashboard: React.FC = () => {
 
   // Raggruppamento per categorie chiare (sezione secondaria test singoli)
   const coreAnalogicTests = tests.filter(t => ['tap', 'induttore', 'nome', 'puntiDistonici', 'sigilli'].includes(t.id));
-  const timelineTests = tests.filter(t => ['indagineSingola', 'qualeGiorno', 'testimone'].includes(t.id));
+  const timelineTests = tests.filter(t => t.id === 'indagineSingola');
 
   return (
     <div className="space-y-5 animate-fadeIn relative pb-12 overflow-x-hidden">
@@ -475,7 +475,7 @@ const Dashboard: React.FC = () => {
                   </h4>
                 </div>
                 <p className="text-xs sm:text-sm text-gray-600 mt-0.5">
-                  Indietro nel Tempo, Quale Giorno e Testimone &amp; Torto in autonomia.
+                  Unico test completo nel passato: Età, Giorno esatto, Testimone, Torto ed Eventi analoghi.
                 </p>
               </div>
 

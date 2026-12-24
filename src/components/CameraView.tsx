@@ -45,7 +45,7 @@ const CameraView = React.forwardRef<CameraViewRef, CameraViewProps>(({ videoRef,
         let stream: MediaStream;
         try {
           stream = await navigator.mediaDevices.getUserMedia({
-            video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' }
+            video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' }
           });
         } catch (_e) {
           stream = await navigator.mediaDevices.getUserMedia({ video: true });

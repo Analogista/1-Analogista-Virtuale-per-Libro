@@ -6,8 +6,6 @@ export class MotionDetectionService {
     private poseLandmarker: PoseLandmarker | null = null;
     private isDetecting = false;
     private animationFrameId: number | null = null;
-    private readonly minFrameIntervalMs = 60;
-    private lastFrameTimeMs = 0;
 
     // Parametri Pro V2: mantenuti compatibili con il comportamento esistente.
     private smoothingFactor = 0.8;
@@ -175,11 +173,6 @@ export class MotionDetectionService {
         if (!this.isDetecting || !this.video || !this.poseLandmarker) return;
 
         const startTimeMs = performance.now();
-        if (startTimeMs - this.lastFrameTimeMs < this.minFrameIntervalMs) {
-            this.animationFrameId = requestAnimationFrame(this.detect);
-            return;
-        }
-        this.lastFrameTimeMs = startTimeMs;
         const results = this.poseLandmarker.detectForVideo(this.video, startTimeMs);
         const landmarks = results.landmarks?.[0];
         const rawDepth = landmarks ? this.calculateDepth(landmarks) : null;

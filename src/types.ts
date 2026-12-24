@@ -68,6 +68,8 @@ export interface UserData {
   giornoEvento: string;
   giustificatoTorto: 'SI' | 'NO' | 'NON_RILEVATO' | '';
   avreiDovutoGiustificare?: 'SI' | 'NO' | 'NON_RILEVATO' | '';
+  votoRisoluzioneProblema?: 'non misurato' | 'non determinato' | number;
+  indaginiPassato?: Record<string, SigilloPastInvestigation>;
   completedTests?: {
       [key: string]: boolean;
       chiSei?: boolean;
@@ -88,6 +90,27 @@ export interface UserData {
   aiSummary?: string;
   hasContactedMax?: boolean;
   liveChatHistory?: { user: string; model: string }[];
+}
+
+export interface PastEventRecord {
+  eventNumber: 1 | 2 | 3;
+  etaEventoCausa: string;
+  timeLine: UserData['timeLine'];
+  giornoEvento: string;
+  testimoneChiave: string;
+  giustificatoTorto: 'SI' | 'NO' | 'NON_RILEVATO' | '';
+  avreiDovutoGiustificare: 'SI' | 'NO' | 'NON_RILEVATO' | '';
+  votoRisoluzione: 'non misurato' | 'non determinato' | number;
+  completedAtIso: string;
+}
+
+export interface SigilloPastInvestigation {
+  targetKey: string;
+  targetLabel: string;
+  puntoDistonicoRiferimento: string;
+  events: PastEventRecord[];
+  hasMoreRelatedEvents: 'SI' | 'NO' | 'NON_RILEVATO' | '';
+  completed: boolean;
 }
 
 export interface UserContextType {
