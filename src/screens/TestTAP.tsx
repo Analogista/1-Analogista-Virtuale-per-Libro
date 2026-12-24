@@ -1,5 +1,5 @@
 /* © 2027 Max Pisani - PACommunication. Tutti i diritti riservati. */
-import React, { useState, useRef, useMemo, useEffect } from 'react';
+import React, { useState, useRef, useMemo, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useUser } from '../contexts/UserContext';
 import { useApiKey } from '../contexts/ApiKeyContext';
@@ -40,6 +40,16 @@ export const TestTAP: React.FC<ScreenProps> = ({ setPage }) => {
   const cameraRef = useRef<any>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const voiceService = useMemo(() => new AdvancedVoiceService(), []);
+  const resultsRef = useRef(results);
+  const cameraServiceIdRef = useRef(cameraServiceId);
+
+  useEffect(() => {
+    resultsRef.current = results;
+  }, [results]);
+
+  useEffect(() => {
+    cameraServiceIdRef.current = cameraServiceId;
+  }, [cameraServiceId]);
 
   useEffect(() => {
     if (apiKey) voiceService.setApiKey(apiKey);
@@ -51,12 +61,12 @@ export const TestTAP: React.FC<ScreenProps> = ({ setPage }) => {
     };
   }, [voiceService]);
 
-  const handleCameraReady = () => {
+  const handleCameraReady = useCallback(() => {
     if (videoRef.current) {
       voiceService.initializeDetector(videoRef.current);
       setIsCameraReady(true);
     }
-  };
+  }, [voiceService]);
 
   const startCalibration = async () => {
     if (!validGenere) {
@@ -69,10 +79,6 @@ export const TestTAP: React.FC<ScreenProps> = ({ setPage }) => {
       await voiceService.speak("Mettiti in piedi di fronte alla telecamera, braccia lungo il corpo. Ora calibriamo la tua posizione neutra.");
     } catch { /* ignore */ }
     if (cameraRef.current) cameraRef.current.startCalibration();
-  };
-
-  const handleCalibrated = () => {
-    playIntroAndStartTest();
   };
 
   const handleRepeat = () => {
@@ -94,22 +100,10 @@ export const TestTAP: React.FC<ScreenProps> = ({ setPage }) => {
     setPage(0);
   };
 
-  const playIntroAndStartTest = async () => {
-    setStatus('WAITING_INTRO');
-    setMessage('Preparazione al test T.A.P. in corso...');
-    try {
-      await voiceService.speak("Osserva il simbolo che avanza. Saranno 3 simboli. Io rileverò la tua oscillazione naturale, se in avanti o indietro per ciascun simbolo.");
-      runSymbolTests();
-    } catch (error) {
-      console.error("Voice intro error:", error);
-      runSymbolTests();
-    }
-  };
-
-  const runSymbolTests = async () => {
+  const runSymbolTests = useCallback(async () => {
     if (!validGenere) return;
     const symbolKeys: SymbolType[] = ['cerchio', 'asta', 'triangolo'];
-    const currentResults = { ...results };
+    const currentResults = { ...resultsRef.current };
 
     for (const symKey of symbolKeys) {
       setCurrentSymbolKey(symKey);
@@ -123,7 +117,8 @@ export const TestTAP: React.FC<ScreenProps> = ({ setPage }) => {
 
       const movementListener = (e: any) => {
         const { serviceId, direction } = e.detail;
-        if (cameraServiceId && serviceId !== cameraServiceId) return;
+        const activeServiceId = cameraServiceIdRef.current;
+        if (activeServiceId && serviceId !== activeServiceId) return;
         if (direction === 'forward') forwardCount++;
         if (direction === 'backward') backwardCount++;
         const dirLabel = direction === 'forward' ? 'SÌ (In avanti)' : 'NO (All\'indietro)';
@@ -194,7 +189,23 @@ export const TestTAP: React.FC<ScreenProps> = ({ setPage }) => {
         : '';
       await voiceService.speak(`Test T.A.P. completato con successo. La tua tipologia analogica è ${computedDiagnosis.tipologia}.${profileSpeech} Puoi consultare il tuo profilo.`);
     } catch { /* ignore */ }
-  };
+  }, [validGenere, voiceService, setUserData]);
+
+  const playIntroAndStartTest = useCallback(async () => {
+    setStatus('WAITING_INTRO');
+    setMessage('Preparazione al test T.A.P. in corso...');
+    try {
+      await voiceService.speak("Osserva il simbolo che avanza. Saranno 3 simboli. Io rileverò la tua oscillazione naturale, se in avanti o indietro per ciascun simbolo.");
+      runSymbolTests();
+    } catch (error) {
+      console.error("Voice intro error:", error);
+      runSymbolTests();
+    }
+  }, [voiceService, runSymbolTests]);
+
+  const handleCalibrated = useCallback(() => {
+    playIntroAndStartTest();
+  }, [playIntroAndStartTest]);
 
   const diagnosis = validGenere ? enrichTapDiagnosis(computeTapDiagnosis(results, validGenere)) : null;
   const showControls = status === 'WAITING_INTRO' || status === 'TESTING_SYMBOL';
