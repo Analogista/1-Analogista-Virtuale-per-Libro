@@ -15,7 +15,7 @@ const RicercaCause: React.FC<ScreenProps> = ({ setPage, completedTests = {} }) =
       title: 'Indietro nel Tempo',
       description: 'Unico test completo: Età, Giorno esatto, Testimone e Reazione al Torto (fino a 3 eventi analoghi).',
       icon: '⏳',
-      details: 'Il percorso investigativo completo per trovare l\'origine nel passato collegata al sigillo e al punto distonico emersi.'
+      details: "Il percorso investigativo completo per trovare l'origine nel passato collegata al problema dichiarato, al sigillo e al punto distonico emersi."
     }
   ];
 
@@ -71,19 +71,35 @@ const RicercaCause: React.FC<ScreenProps> = ({ setPage, completedTests = {} }) =
                   <p className="text-xs text-slate-500 mt-1">{item.details}</p>
                 </div>
               </div>
-              <div className="self-end sm:self-center">
-                <span className={`px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition ${
+              <div className="w-full sm:w-auto flex-shrink-0">
+                <span className={`inline-flex items-center justify-center w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl text-sm font-bold text-white whitespace-nowrap shadow-sm transition ${
                   isDone 
-                    ? 'bg-emerald-100 text-emerald-700' 
-                    : 'bg-indigo-600 text-white group-hover:bg-indigo-700'
+                    ? 'bg-emerald-700 group-hover:bg-emerald-800' 
+                    : 'bg-indigo-600 group-hover:bg-indigo-700'
                 }`}>
-                  {isDone ? 'Ripeti Indagine' : 'Inizia Ora'}
+                  {isDone ? "Ripeti o continua l'indagine" : 'Inizia ora'}
                 </span>
               </div>
             </button>
           );
         })}
       </div>
+
+      <details className="rounded-2xl bg-slate-50 border border-slate-200 overflow-hidden">
+        <summary className="min-h-[44px] px-5 py-3 flex items-center justify-between gap-2 text-sm font-bold text-slate-800 cursor-pointer select-none list-none hover:bg-slate-100/70">
+          <span>Come funziona questo test</span>
+          <span className="text-slate-500 text-xs" aria-hidden="true">▾</span>
+        </summary>
+        <ul className="px-5 pb-4 pt-2 border-t border-slate-200 list-disc list-inside space-y-1.5 text-xs sm:text-sm text-slate-700 leading-relaxed">
+          <li>Lavora sul problema che hai scritto in «I Tuoi Dati». Se vuoi cambiarlo, torna alla Home e modificalo lì.</li>
+          <li>Parte dal sigillo emerso nella Fase 1 e dal punto distonico. Se sono emersi più sigilli, puoi scegliere quale indagare.</li>
+          <li>La voce ti chiede quando è accaduto l&apos;evento che, se non si fosse verificato, oggi non avresti dichiarato quel problema.</li>
+          <li>Parte da metà della tua età e restringe con domande: «prima dei X anni?». Rispondi con il corpo: in avanti è SÌ, indietro è NO.</li>
+          <li>Trovata l&apos;età, si cerca la stagione, il mese e il giorno. Poi il testimone e la reazione al torto. Si possono cercare fino a 3 eventi analoghi.</li>
+          <li>Se hai già fatto il test, puoi continuare con l&apos;evento successivo oppure ricominciare da capo.</li>
+          <li>Quanto emerge è una traccia di lavoro, non una diagnosi. Lo trovi in «Risultati» e nel report PDF.</li>
+        </ul>
+      </details>
 
       <div className="p-6 rounded-2xl bg-slate-100 border border-slate-200 text-center">
         <p className="text-sm text-slate-600 italic">
