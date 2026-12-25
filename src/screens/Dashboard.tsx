@@ -165,6 +165,8 @@ const Dashboard: React.FC = () => {
   return (
     <div className="space-y-5 animate-fadeIn relative pb-12 overflow-x-hidden">
 
+      <InstallHint />
+
       {/* 1. IN CIMA: SCHEDA COMPATTA "COS'È L'ANALOGISTA VIRTUALE E COME USARLO CON IL LIBRO" */}
       <section className="bg-white rounded-2xl border-2 border-indigo-200 shadow-sm overflow-hidden transition-all">
         <div className="p-4 sm:p-5 space-y-3">
@@ -280,8 +282,6 @@ const Dashboard: React.FC = () => {
           </button>
         </section>
       )}
-
-      <InstallHint />
 
       {/* 3. PRIMA DEI TEST: COME POSIZIONARSI E CALIBRAZIONE (CON AVVERTENZE SEMPRE VISIBILI) */}
       <section className="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 shadow-md border-2 border-slate-800 space-y-4">
