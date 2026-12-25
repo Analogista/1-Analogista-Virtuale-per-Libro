@@ -663,52 +663,72 @@ const IndagineSingola: React.FC<ScreenProps> = ({ setPage }) => {
       {/* Riferimento attivo + eventuali altri sigilli emersi */}
       {openingMode !== 'PREREQUISITI_MANCANTI' && (
         <div className="my-3 p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-2.5">
-          <div className="flex flex-wrap items-center gap-2">
-            {validProblema && (
-              <span className="inline-block text-xs font-bold text-indigo-950 bg-white border border-indigo-200 rounded-lg px-3 py-1">
-                Problema dichiarato: {validProblema}
-              </span>
-            )}
-            {activeSigillo && (
-              <span className="inline-block text-xs font-bold text-indigo-950 bg-white border border-indigo-200 rounded-lg px-3 py-1">
-                {activeSigillo.isPriority ? 'Sigillo prioritario: ' : 'Sigillo secondario: '}
-                {activeSigillo.label}
-              </span>
-            )}
-            {validPunto && (
-              <span className="inline-block text-xs font-bold text-indigo-950 bg-white border border-indigo-200 rounded-lg px-3 py-1">
-                Punto distonico: {validPunto}
-              </span>
-            )}
+          <div className="space-y-1.5">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-800">
+              Riferimento del test
+            </p>
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-start sm:items-center gap-1.5 cursor-default">
+              {validProblema && (
+                <span className="inline-block text-xs font-medium text-indigo-950 bg-indigo-100/40 rounded-md px-2 py-0.5 cursor-default select-text">
+                  <strong className="font-bold">Problema dichiarato:</strong> {validProblema}
+                </span>
+              )}
+              {activeSigillo && (
+                <span className="inline-block text-xs font-medium text-indigo-950 bg-indigo-100/40 rounded-md px-2 py-0.5 cursor-default select-text">
+                  <strong className="font-bold">
+                    {activeSigillo.isPriority ? 'Sigillo prioritario:' : 'Sigillo secondario:'}
+                  </strong>{' '}
+                  {activeSigillo.label}
+                </span>
+              )}
+              {validPunto && (
+                <span className="inline-block text-xs font-medium text-indigo-950 bg-indigo-100/40 rounded-md px-2 py-0.5 cursor-default select-text">
+                  <strong className="font-bold">Punto distonico:</strong> {validPunto}
+                </span>
+              )}
+            </div>
           </div>
 
           {availableSigilli.length > 1 && status !== 'CALIBRATING' && status !== 'TESTING' && (
-            <div className="pt-1 border-t border-indigo-200/70 flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold text-indigo-900">
-                Sigilli emersi nella Fase 1:
-              </span>
-              {availableSigilli.map((sig) => {
-                const isSelected = sig.key === effectiveTargetKey;
-                const savedCount = userData.indaginiPassato?.[sig.key]?.events?.length || 0;
-                return (
-                  <button
-                    key={sig.key}
-                    type="button"
-                    onClick={() => handleSwitchSigillo(sig.key)}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition ${
-                      isSelected
-                        ? 'bg-indigo-600 text-white border-indigo-700'
-                        : 'bg-white text-indigo-900 border-indigo-200 hover:bg-indigo-100'
-                    }`}
-                  >
-                    {sig.label}
-                    {sig.isPriority ? ' (Prioritario)' : ''}
-                    {savedCount > 0 ? ` • ${savedCount}/3` : ''}
-                  </button>
-                );
-              })}
+            <div className="pt-2 border-t border-indigo-200/70 space-y-1.5">
+              <p className="text-xs font-semibold text-indigo-900">
+                Scegli quale sigillo indagare
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                {availableSigilli.map((sig) => {
+                  const isSelected = sig.key === effectiveTargetKey;
+                  const savedCount = userData.indaginiPassato?.[sig.key]?.events?.length || 0;
+                  return (
+                    <button
+                      key={sig.key}
+                      type="button"
+                      onClick={() => handleSwitchSigillo(sig.key)}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition ${
+                        isSelected
+                          ? 'bg-indigo-600 text-white border-indigo-700'
+                          : 'bg-white text-indigo-900 border-indigo-200 hover:bg-indigo-100'
+                      }`}
+                    >
+                      {sig.label}
+                      {sig.isPriority ? ' (Prioritario)' : ''}
+                      {savedCount > 0 ? ` • ${savedCount}/3` : ''}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           )}
+        </div>
+      )}
+
+      {openingMode !== 'PREREQUISITI_MANCANTI' && status === 'IDLE' && (
+        <div className="my-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+          <p className="text-xs font-bold text-slate-900">
+            Vuoi lavorare su un altro tema?
+          </p>
+          <p className="text-xs text-slate-700 leading-relaxed">
+            Il test lavora sul problema che hai scritto in «I Tuoi Dati». Se nel tempo senti che quel tema si è attenuato, oppure vuoi lavorare su un altro, torna alla Home, apri «I Tuoi Dati» e modifica il problema (e, se vuoi, anche nome, età e genere). Poi ripeti il test: partirà dal nuovo tema. Se vuoi conservare quanto emerso finora, prima scarica il report PDF da «Risultati».
+          </p>
         </div>
       )}
 
