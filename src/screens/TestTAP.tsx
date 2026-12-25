@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useUser } from '../contexts/UserContext';
 import { useApiKey } from '../contexts/ApiKeyContext';
 import CameraView from '../components/CameraView';
-import { AdvancedVoiceService } from '../services/AdvancedVoiceService';
+import { AdvancedVoiceService, SessionGuard } from '../services/AdvancedVoiceService';
 import TestControls from '../components/TestControls';
 import { SYMBOLS_CONFIG, computeTapDiagnosis, enrichTapDiagnosis, SymbolType, SymbolReaction } from '../utils/tapEngine';
 
@@ -40,13 +40,19 @@ export const TestTAP: React.FC<ScreenProps> = ({ setPage }) => {
   const cameraRef = useRef<any>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const voiceService = useMemo(() => new AdvancedVoiceService(), []);
+  const guardRef = useRef<SessionGuard | null>(null);
 
   useEffect(() => {
     if (apiKey) voiceService.setApiKey(apiKey);
   }, [apiKey, voiceService]);
 
   useEffect(() => {
+    const unsubscribeCancel = voiceService.onCancel(() => {
+      guardRef.current?.markCancelled();
+    });
     return () => {
+      unsubscribeCancel();
+      guardRef.current?.cancel();
       try { voiceService.cancel(); } catch { /* ignore */ }
     };
   }, [voiceService]);
@@ -65,9 +71,11 @@ export const TestTAP: React.FC<ScreenProps> = ({ setPage }) => {
     }
     setStatus('CALIBRATING');
     setMessage("Rimani immobile per la calibrazione del sistema analogico multi-campione...");
+    const startEpoch = voiceService.getEpoch();
     try {
       await voiceService.speak("Mettiti in piedi di fronte alla telecamera, braccia lungo il corpo. Ora calibriamo la tua posizione neutra.");
     } catch { /* ignore */ }
+    if (voiceService.getEpoch() !== startEpoch) return;
     if (cameraRef.current) cameraRef.current.startCalibration();
   };
 
@@ -76,6 +84,7 @@ export const TestTAP: React.FC<ScreenProps> = ({ setPage }) => {
   };
 
   const handleRepeat = () => {
+    guardRef.current?.cancel();
     try { voiceService.cancel(); } catch { /* ignore */ }
     setStatus('WAITING_CALIBRATION');
     setMessage('Premi "Inizia Calibrazione e Test T.A.P." per ricominciare il test.');
@@ -90,6 +99,7 @@ export const TestTAP: React.FC<ScreenProps> = ({ setPage }) => {
         return;
       }
     }
+    guardRef.current?.cancel();
     try { voiceService.cancel(); } catch { /* ignore */ }
     setPage(0);
   };
@@ -97,21 +107,28 @@ export const TestTAP: React.FC<ScreenProps> = ({ setPage }) => {
   const playIntroAndStartTest = async () => {
     setStatus('WAITING_INTRO');
     setMessage('Preparazione al test T.A.P. in corso...');
+    const startEpoch = voiceService.getEpoch();
     try {
       await voiceService.speak("Osserva il simbolo che avanza. Saranno 3 simboli. Io rileverò la tua oscillazione naturale, se in avanti o indietro per ciascun simbolo.");
+      if (voiceService.getEpoch() !== startEpoch) return;
       runSymbolTests();
     } catch (error) {
       console.error("Voice intro error:", error);
+      if (voiceService.getEpoch() !== startEpoch) return;
       runSymbolTests();
     }
   };
 
   const runSymbolTests = async () => {
     if (!validGenere) return;
+    guardRef.current?.cancel();
+    const guard = new SessionGuard(() => voiceService.cancel());
+    guardRef.current = guard;
     const symbolKeys: SymbolType[] = ['cerchio', 'asta', 'triangolo'];
     const currentResults = { ...results };
 
     for (const symKey of symbolKeys) {
+      if (guard.isCancelled()) return;
       setCurrentSymbolKey(symKey);
       setStatus('TESTING_SYMBOL');
       setIsZooming(true);
@@ -136,6 +153,7 @@ export const TestTAP: React.FC<ScreenProps> = ({ setPage }) => {
       await new Promise(res => setTimeout(res, 12000));
 
       window.removeEventListener('movementDetected', movementListener);
+      if (guard.isCancelled()) return;
 
       // Distinguere rigorosamente NEUTRO, NON_RILEVATO (parità) e SI/NO
       let reaction: SymbolReaction;
@@ -160,15 +178,17 @@ export const TestTAP: React.FC<ScreenProps> = ({ setPage }) => {
       
       setMessage(`✅ Registrato per ${conf.label}: ${reactionLabel}`);
 
-      await new Promise(res => setTimeout(res, 1500));
+      if (!await guard.delay(1500)) return;
     }
 
+    if (guard.isCancelled()) return;
     // Finished all symbols - compute diagnosis with validation
     const computedDiagnosis = enrichTapDiagnosis(computeTapDiagnosis(currentResults, validGenere));
 
     if (!computedDiagnosis.isValid) {
       setStatus('WAITING_CALIBRATION');
       setMessage(`⚠️ ${computedDiagnosis.tipologia}: ${computedDiagnosis.distonia}. Si prega di ripetere il test.`);
+      if (guard.isCancelled()) return;
       try {
         await voiceService.speak("Il test non ha prodotto risposte sufficientemente stabili o univoche. Ti invito a ripetere la calibrazione e il test.");
       } catch { /* ignore */ }
@@ -187,6 +207,7 @@ export const TestTAP: React.FC<ScreenProps> = ({ setPage }) => {
 
     setStatus('SUCCESS');
     setMessage(`Test T.A.P. Completato! Tipologia rilevata: ${computedDiagnosis.tipologia}`);
+    if (guard.isCancelled()) return;
     try {
       const profile = computedDiagnosis.profilo;
       const profileSpeech = profile

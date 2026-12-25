@@ -25,9 +25,15 @@ const TestNome: React.FC<ScreenProps> = ({ setPage }) => {
   const cameraRef = useRef<any>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const voiceService = useMemo(() => new AdvancedVoiceService(), []);
+  const guardRef = useRef<SessionGuard | null>(null);
 
   useEffect(() => {
+    const unsubscribeCancel = voiceService.onCancel(() => {
+      guardRef.current?.markCancelled();
+    });
     return () => {
+      unsubscribeCancel();
+      guardRef.current?.cancel();
       voiceService.cancel();
     };
   }, [voiceService]);
@@ -47,15 +53,18 @@ const TestNome: React.FC<ScreenProps> = ({ setPage }) => {
   const startCalibration = async () => {
     setStatus('CALIBRATING');
     setMessage("Rimani immobile per la calibrazione...");
+    const startEpoch = voiceService.getEpoch();
     try {
       await voiceService.speak("Stessa posizione: in piedi, braccia lungo il corpo. Dopo il conto alla rovescia inizieremo il test del nome.");
     } catch { /* ignore */ }
+    if (voiceService.getEpoch() !== startEpoch) return;
     if (cameraRef.current) {
       cameraRef.current.startCalibration();
     }
   };
 
   const handleRepeat = () => {
+    guardRef.current?.cancel();
     voiceService.cancel();
     setStatus('IDLE');
     setIsCalibrated(false);
@@ -66,6 +75,7 @@ const TestNome: React.FC<ScreenProps> = ({ setPage }) => {
 
   const handleExit = () => {
     if (window.confirm("Sei sicuro di voler uscire? La voce e il test verranno interrotti.")) {
+        guardRef.current?.cancel();
         voiceService.cancel();
         setPage(0);
     }
@@ -95,7 +105,9 @@ const TestNome: React.FC<ScreenProps> = ({ setPage }) => {
     setStatus('TESTING_VERO');
     setResult('');
     const userRealName = userData.nome || 'Amico';
+    guardRef.current?.cancel();
     const guard = new SessionGuard(() => voiceService.cancel());
+    guardRef.current = guard;
     
     try {
       setMessage('Test del tuo nome vero in corso...');
@@ -139,11 +151,13 @@ const TestNome: React.FC<ScreenProps> = ({ setPage }) => {
       if (isCoherentPair) {
         setMessage('Congratulazioni! Il tuo inconscio ha validato perfettamente la tua identità reale (Sì al nome vero, No al nome falso).');
         setStatus('SUCCESS');
+        if (guard.isCancelled()) return;
         await voiceService.speak("Test del nome completato con successo. Il tuo inconscio riconosce pienamente la tua identità.");
       } else {
         const failMessage = 'La coppia di risposte non è coerente. Fai una pausa e ripeti il test; se non cambia, fermati per oggi e non passare ai test successivi.';
         setMessage(failMessage);
         setStatus('FAILED');
+        if (guard.isCancelled()) return;
         await voiceService.speak(failMessage);
       }
     } catch (e) {

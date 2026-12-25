@@ -93,9 +93,11 @@ const CalibrazioneScreen: React.FC<ScreenProps> = ({ setPage }) => {
     setStatus('TESTING');
     setMessage("Preparazione in corso...");
     
+    const startEpoch = voiceService.getEpoch();
     try {
       if (!hasPlayedIntro) {
         await voiceService.speak(`Poggia il dispositivo di fronte a te e mettiti in piedi. Calibriamo l'oscillazione del tuo corpo. Mantieni una postura rilassata.`);
+        if (voiceService.getEpoch() !== startEpoch) return;
         setHasPlayedIntro(true);
       }
       

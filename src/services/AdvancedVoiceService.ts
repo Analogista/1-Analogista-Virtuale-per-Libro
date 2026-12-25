@@ -18,6 +18,9 @@ export class SessionGuard {
         this.cancelled = true;
         if (this.onCancel) this.onCancel();
     }
+    public markCancelled(): void {
+        this.cancelled = true;
+    }
     public async delay(ms: number): Promise<boolean> {
         if (this.cancelled) return false;
         await new Promise(r => setTimeout(r, ms));
@@ -60,8 +63,20 @@ export class AdvancedVoiceService {
     private recognition: any = null;
     private dynamicApiKey: string | null = null;
     private activeSettlers: (() => void)[] = [];
+    private cancelListeners = new Set<() => void>();
     private epoch = 0;
     private isCancelledState = false;
+
+    public getEpoch(): number {
+        return this.epoch;
+    }
+
+    public onCancel(listener: () => void): () => void {
+        this.cancelListeners.add(listener);
+        return () => {
+            this.cancelListeners.delete(listener);
+        };
+    }
 
     constructor() {
         AdvancedVoiceService.activeInstances.add(this);
@@ -135,6 +150,19 @@ export class AdvancedVoiceService {
                 this.synthesis.cancel();
             } catch { /* ignore */ }
         }
+        if (this.isPackaged()) {
+            try {
+                const cap = (window as any).Capacitor;
+                const pkgName = '@capacitor-community/text-to-speech';
+                if (cap?.Plugins?.TextToSpeech?.stop) {
+                    cap.Plugins.TextToSpeech.stop();
+                } else {
+                    import(/* @vite-ignore */ pkgName)
+                        .then((m: any) => m?.TextToSpeech?.stop?.())
+                        .catch(() => { /* ignore */ });
+                }
+            } catch { /* ignore */ }
+        }
         this.currentUtterance = null;
         this.motionDetector.stopDetection();
         this.stopListening();
@@ -147,6 +175,9 @@ export class AdvancedVoiceService {
             this.movementHandler = null;
         }
         this.dispatchStatus('idle', '');
+        this.cancelListeners.forEach(listener => {
+            try { listener(); } catch { /* ignore */ }
+        });
         settlers.forEach(s => {
             try { s(); } catch { /* ignore */ }
         });
@@ -155,7 +186,7 @@ export class AdvancedVoiceService {
     public isSpeaking(): boolean {
         const hasAudio = !!(this.currentAudio && !this.currentAudio.paused);
         const hasSynth = !!(this.synthesis && (this.synthesis.speaking || this.synthesis.pending));
-        return hasAudio || hasSynth || this.isWaitingForResponse;
+        return hasAudio || hasSynth || this.isWaitingForResponse || this.activeSettlers.length > 0;
     }
 
     public destroy() {
@@ -184,17 +215,24 @@ export class AdvancedVoiceService {
         };
     }
 
-    public stopListening() { if (this.recognition) this.recognition.stop(); }
+    public stopListening() {
+        if (this.recognition) {
+            try { this.recognition.stop(); } catch { /* ignore */ }
+        }
+    }
 
     private dispatchStatus(status: 'speaking' | 'listening' | 'idle', text: string) {
         window.dispatchEvent(new CustomEvent('voiceStatusUpdate', { detail: { status, text } }));
     }
 
     async askQuestionWithSingleRetry(question: string, userName = ''): Promise<AskQuestionResult> {
+        const myEpoch = this.epoch;
         const attempt1 = await this.askQuestion(question, userName);
+        if (myEpoch !== this.epoch) return { status: 'CANCELLED', response: null, attempts: 1 };
         if (attempt1 !== 'NON_RILEVATO') return { status: 'COMPLETED', response: attempt1, attempts: 1 };
         
         const attempt2 = await this.askQuestion(question, userName);
+        if (myEpoch !== this.epoch) return { status: 'CANCELLED', response: null, attempts: 2 };
         return { 
             status: 'COMPLETED', 
             response: attempt2, 
@@ -228,18 +266,18 @@ export class AdvancedVoiceService {
                 }
                 
                 if (this.isPaused || myEpoch !== this.epoch) return;
-                setTimeout(() => { if (!this.isPaused && myEpoch === this.epoch) this.startResponseDetection(settle); }, 500);
+                setTimeout(() => { if (!this.isPaused && myEpoch === this.epoch) this.startResponseDetection(settle, myEpoch); }, 500);
             };
             execute();
         });
     }
 
-    private startResponseDetection(settle: (v: AutomatedResponse) => void) {
+    private startResponseDetection(settle: (v: AutomatedResponse) => void, myEpoch: number) {
         this.motionDetector.startDetection();
         this.dispatchStatus('listening', 'Attendo una risposta (Oscilla SI/NO)...');
         if (this.movementHandler) window.removeEventListener('movementDetected', this.movementHandler);
         this.movementHandler = async (event: CustomEvent) => {
-            if (this.isWaitingForResponse && !this.isPaused) {
+            if (this.isWaitingForResponse && !this.isPaused && myEpoch === this.epoch) {
                 const direction = event.detail.direction;
                 this.stopResponseDetection();
                 let response: AutomatedResponse;
@@ -247,6 +285,7 @@ export class AdvancedVoiceService {
                 else if (direction === 'backward') response = 'NO';
                 else response = 'NON_RILEVATO';
                 
+                if (myEpoch !== this.epoch) { settle('NON_RILEVATO'); return; }
                 // Keep the feedback text
                 const feedbackText = response === 'SI' ? "Ho rilevato un SÌ." : response === 'NO' ? "Ho rilevato un NO." : "Non ho capito.";
                 try { await this.speak(feedbackText); } catch { /* ignore */ }
@@ -256,8 +295,9 @@ export class AdvancedVoiceService {
         window.addEventListener('movementDetected', this.movementHandler);
         if (this.responseTimeout) clearTimeout(this.responseTimeout);
         this.responseTimeout = window.setTimeout(async () => {
-            if (this.isWaitingForResponse && !this.isPaused) {
+            if (this.isWaitingForResponse && !this.isPaused && myEpoch === this.epoch) {
                 this.stopResponseDetection();
+                if (myEpoch !== this.epoch) { settle('NON_RILEVATO'); return; }
                 try { await this.speak("Non ho rilevato nessun movimento."); } catch { /* ignore */ }
                 settle('NON_RILEVATO');
             }

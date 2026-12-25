@@ -207,13 +207,16 @@ const IndagineSingola: React.FC<ScreenProps> = ({ setPage }) => {
   const voiceService = useMemo(() => new AdvancedVoiceService(), []);
   const guardRef = useRef<SessionGuard | null>(null);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    const unsubscribeCancel = voiceService.onCancel(() => {
+      guardRef.current?.markCancelled();
+    });
+    return () => {
+      unsubscribeCancel();
       guardRef.current?.cancel();
       voiceService.cancel();
-    },
-    [voiceService]
-  );
+    };
+  }, [voiceService]);
 
   const handleCameraReady = () => {
     if (videoRef.current) {
@@ -237,6 +240,7 @@ const IndagineSingola: React.FC<ScreenProps> = ({ setPage }) => {
     setRestartArmed(mode === 'RESTART');
     setStatus('CALIBRATING');
     setMessage('Rimani immobile per la calibrazione della posizione...');
+    const startEpoch = voiceService.getEpoch();
     try {
       await voiceService.speak(
         'Stessa posizione: in piedi, braccia lungo il corpo. Dopo il conto alla rovescia inizieremo l’indagine nel tempo.'
@@ -244,6 +248,7 @@ const IndagineSingola: React.FC<ScreenProps> = ({ setPage }) => {
     } catch {
       /* ignore */
     }
+    if (voiceService.getEpoch() !== startEpoch) return;
     if (cameraRef.current) {
       cameraRef.current.startCalibration();
     }
@@ -583,6 +588,7 @@ const IndagineSingola: React.FC<ScreenProps> = ({ setPage }) => {
               : 'Indagine registrata.'
           }`
         );
+        if (guard.isCancelled()) return;
         await voiceService.speak('Evento salvato. Testimone non identificato.');
       } else {
         const dateSummaryLabel = isDateEmerged
@@ -595,6 +601,7 @@ const IndagineSingola: React.FC<ScreenProps> = ({ setPage }) => {
             outcome.giustificato === 'SI' ? 'Giustificato' : 'Non Giustificato'
           }.`
         );
+        if (guard.isCancelled()) return;
         await voiceService.speak(
           hasMoreVal === 'SI' && nextEvents.length < 3
             ? `Evento ${eventNumber} completato. Testimone: ${outcome.witness}. Sono presenti altri eventi analoghi: puoi proseguire subito oppure riprendere dopo.`

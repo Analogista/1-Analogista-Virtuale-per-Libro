@@ -28,13 +28,19 @@ const TestInduttore: React.FC<ScreenProps> = ({ setPage }) => {
   const cameraRef = useRef<any>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const voiceService = useMemo(() => new AdvancedVoiceService(), []);
+  const guardRef = useRef<SessionGuard | null>(null);
 
   useEffect(() => {
     if (apiKey) voiceService.setApiKey(apiKey);
   }, [apiKey, voiceService]);
 
   useEffect(() => {
+    const unsubscribeCancel = voiceService.onCancel(() => {
+      guardRef.current?.markCancelled();
+    });
     return () => {
+      unsubscribeCancel();
+      guardRef.current?.cancel();
       try { voiceService.cancel(); } catch { /* ignore */ }
     };
   }, [voiceService]);
@@ -54,6 +60,7 @@ const TestInduttore: React.FC<ScreenProps> = ({ setPage }) => {
   };
   
   const handleRepeat = () => {
+    guardRef.current?.cancel();
     try { voiceService.cancel(); } catch { /* ignore */ }
     setStatus('WAITING_CALIBRATION');
     setMessage('Premi "Inizia Calibrazione" per ricominciare il test.');
@@ -62,6 +69,7 @@ const TestInduttore: React.FC<ScreenProps> = ({ setPage }) => {
   
   const handleExit = () => {
     if (window.confirm("Sei sicuro di voler uscire? La voce e il test verranno interrotti.")) {
+        guardRef.current?.cancel();
         try { voiceService.cancel(); } catch { /* ignore */ }
         setTimeout(() => setPage(0), 50);
     }
@@ -72,12 +80,15 @@ const TestInduttore: React.FC<ScreenProps> = ({ setPage }) => {
     setMessage('Ascolta le istruzioni della voce guida...');
     const nome = userData.nome || 'Amico';
     const introText = `${nome}, mettiti in piedi di fronte alla telecamera, è sufficiente che io ti veda dalla vita in su. Braccia distese lungo il corpo, piedi alla larghezza delle spalle e occhi chiusi. Ti chiederò di muovere prima la mano destra e poi la mano sinistra e valuterò l'oscillazione naturale del tuo corpo. Iniziamo.`;
+    const startEpoch = voiceService.getEpoch();
     
     try {
       await voiceService.speak(introText);
+      if (voiceService.getEpoch() !== startEpoch) return;
       startTest();
     } catch (error) {
       console.error("Speech error:", error);
+      if (voiceService.getEpoch() !== startEpoch) return;
       startTest();
     }
   };
@@ -86,7 +97,9 @@ const TestInduttore: React.FC<ScreenProps> = ({ setPage }) => {
     setStatus('TESTING_DESTRA');
     setResults({ destra: '', sinistra: '' });
     const nome = userData.nome || 'Amico';
+    guardRef.current?.cancel();
     const guard = new SessionGuard(() => voiceService.cancel());
+    guardRef.current = guard;
 
     try {
       setMessage('Test della mano DESTRA in corso...');
@@ -143,6 +156,7 @@ const TestInduttore: React.FC<ScreenProps> = ({ setPage }) => {
         completedTests: { ...prev.completedTests, induttore: true }
       }));
       setStatus('SUCCESS');
+      if (guard.isCancelled()) return;
       if (induttoreFinalResult === 'Non chiaro') {
         await voiceService.speak('Le due mani hanno mostrato la stessa direzione: esito registrato come Non chiaro. Puoi fare una breve pausa e ripetere una volta oppure proseguire.');
       } else {

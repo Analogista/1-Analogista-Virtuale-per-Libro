@@ -51,7 +51,11 @@ const TestPuntiDistonici: React.FC<ScreenProps> = ({ setPage }) => {
   const guardRef = useRef<SessionGuard | null>(null);
 
   useEffect(() => {
+    const unsubscribeCancel = voiceService.onCancel(() => {
+      guardRef.current?.markCancelled();
+    });
     return () => {
+      unsubscribeCancel();
       guardRef.current?.cancel();
       voiceService.cancel();
     };
@@ -67,9 +71,11 @@ const TestPuntiDistonici: React.FC<ScreenProps> = ({ setPage }) => {
   const startCalibration = async () => {
     setStatus('CALIBRATING');
     setMessage("Rimani immobile per la calibrazione...");
+    const startEpoch = voiceService.getEpoch();
     try {
       await voiceService.speak("Stessa posizione: in piedi, braccia lungo il corpo. Dopo il conto alla rovescia inizieremo il test dei punti distonici.");
     } catch { /* ignore */ }
+    if (voiceService.getEpoch() !== startEpoch) return;
     if (cameraRef.current) {
       cameraRef.current.startCalibration();
     }
@@ -125,6 +131,7 @@ const TestPuntiDistonici: React.FC<ScreenProps> = ({ setPage }) => {
       puntoDistonicoFinale: finalPunto,
       completedTests: { ...prev.completedTests, puntiDistonici: true }
     }));
+    if (guardRef.current?.isCancelled()) return;
     try {
       await voiceService.speak(`${finalMessage}. Test completato con successo. Puoi visualizzare l'esito finale.`);
     } catch { /* ignore */ }
