@@ -327,6 +327,9 @@ const IndagineSingola: React.FC<ScreenProps> = ({ setPage }) => {
       .join(', ');
 
     if (eventNumber === 1) {
+      if (validProblema) {
+        return `Caro inconscio di ${nome}, quando accadde quell'evento che, se non si fosse verificato, oggi non avresti dichiarato questo problema: ${validProblema}?`;
+      }
       if (openingMode === 'SIGILLO_E_PUNTO' && activeSigillo && validPunto) {
         return `Caro inconscio di ${nome}, quando accadde quell'evento che, se non si fosse verificato, oggi non sarebbe presente in te ${activeSigillo.label} che va a bloccare il punto distonico emerso (${validPunto})?`;
       }
@@ -337,6 +340,9 @@ const IndagineSingola: React.FC<ScreenProps> = ({ setPage }) => {
     }
 
     const prevRef = prevSummary ? ` rispetto a quanto già emerso (${prevSummary})` : '';
+    if (validProblema) {
+      return `Caro inconscio di ${nome}, cerchiamo ora l'evento analogo numero ${eventNumber}${prevRef} legato al problema dichiarato: ${validProblema}. Quando accadde quest'altro evento?`;
+    }
     if (openingMode === 'SIGILLO_E_PUNTO' && activeSigillo && validPunto) {
       return `Caro inconscio di ${nome}, cerchiamo ora l'evento analogo numero ${eventNumber}${prevRef} legato a ${activeSigillo.label} che va a bloccare il punto distonico emerso (${validPunto}). Quando accadde quest'altro evento?`;
     }
