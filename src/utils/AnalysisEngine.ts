@@ -391,13 +391,19 @@ export function normalizeReportData(userData: UserData | Partial<UserData> | und
   const pdObj = (safeUser.puntiDistonici && typeof safeUser.puntiDistonici === 'object'
     ? safeUser.puntiDistonici
     : {}) as Partial<UserData['puntiDistonici']>;
+  const pdPrioritarioRaw = safeString(safeUser.puntoDistonicoFinale);
+  const pdNoCount = PUNTI_DISTONICI_META.filter((item) => safeString(pdObj[item.key]) === 'NO').length;
+  const pdIsSingleSelectedComplete =
+    pdNoCount === 1 &&
+    Boolean(pdPrioritarioRaw) &&
+    !isNegativePriorityOutcome(pdPrioritarioRaw);
   const pdDettaglio = PUNTI_DISTONICI_META.map((item) => {
     const raw = safeString(pdObj[item.key]);
     return {
       key: item.key,
       label: item.label,
       raw,
-      display: formatDistonicAreaStatus(raw),
+      display: pdIsSingleSelectedComplete && !raw ? 'Non indagata' : formatDistonicAreaStatus(raw),
     };
   });
   const pdApplicableItems = pdDettaglio.filter((d) => d.raw !== 'NON_APPLICABILE');
@@ -405,13 +411,15 @@ export function normalizeReportData(userData: UserData | Partial<UserData> | und
   const pdValidCount = pdApplicableItems.filter((d) => isValidSiNo(d.raw)).length;
   const pdApplicableCount = pdApplicableItems.length;
   const pdTotalCount = PUNTI_DISTONICI_META.length;
-  const pdMissingLabels = pdApplicableItems.filter((d) => !isValidSiNo(d.raw)).map((d) => d.label);
-  const pdIsComplete = pdApplicableCount > 0 && pdValidCount === pdApplicableCount;
-  const pdIsPartial = pdValidCount > 0 && pdValidCount < pdApplicableCount;
+  const pdMissingLabels = pdIsSingleSelectedComplete
+    ? []
+    : pdApplicableItems.filter((d) => !isValidSiNo(d.raw)).map((d) => d.label);
+  const pdIsComplete =
+    pdIsSingleSelectedComplete || (pdApplicableCount > 0 && pdValidCount === pdApplicableCount);
+  const pdIsPartial = !pdIsComplete && pdValidCount > 0 && pdValidCount < pdApplicableCount;
   const pdHasData = pdValidCount > 0;
   const areeDistoniche = pdDettaglio.filter((d) => d.raw === 'NO').map((d) => d.label);
   const areeSoddisfatte = pdDettaglio.filter((d) => d.raw === 'SI').map((d) => d.label);
-  const pdPrioritarioRaw = safeString(safeUser.puntoDistonicoFinale);
   let pdPrioritario = NOT_AVAILABLE;
   if (pdIsComplete) {
     pdPrioritario = pdPrioritarioRaw || NOT_AVAILABLE;

@@ -31,7 +31,7 @@ type PuntoKey = keyof typeof puntiMapping;
 const TestPuntiDistonici: React.FC<ScreenProps> = ({ setPage }) => {
   const navigate = useNavigate();
   const { userData, setUserData } = useUser();
-  const [status, setStatus] = useState<'IDLE' | 'CALIBRATING' | 'TESTING' | 'SELECTING' | 'SUCCESS'>('IDLE');
+  const [status, setStatus] = useState<'IDLE' | 'CALIBRATING' | 'TESTING' | 'SUCCESS'>('IDLE');
   const [message, setMessage] = useState('Premi "Inizia Calibrazione" per avviare il test dei punti distonici.');
   const [nonApplicabili, setNonApplicabili] = useState<Record<PuntoKey, boolean>>({
     famiglia: userData.puntiDistonici?.famiglia === 'NON_APPLICABILE',
@@ -158,95 +158,69 @@ const TestPuntiDistonici: React.FC<ScreenProps> = ({ setPage }) => {
     const guard = new SessionGuard(() => voiceService.cancel());
     guardRef.current = guard;
     try {
+      const voiceList = applicableKeys.map(k => puntiVoiceMapping[k]);
+      const elenco =
+        voiceList.length <= 1
+          ? (voiceList[0] || '')
+          : `${voiceList.slice(0, -1).join(', ')} e ${voiceList[voiceList.length - 1]}`;
       const openingPrompt = problemaTrimmed
-        ? `Caro inconscio di ${nome}, in relazione al problema dichiarato (${problemaTrimmed}), su quali dei seguenti punti distonici ritieni di dover agire?`
-        : applicableKeys.length === 5
-          ? `Caro inconscio di ${nome}, adesso verifichiamo le 5 aree fondamentali della tua vita per individuare eventuali punti distonici.`
-          : `Caro inconscio di ${nome}, adesso verifichiamo le ${applicableKeys.length} aree applicabili della tua vita per individuare eventuali punti distonici.`;
+        ? `Caro inconscio di ${nome}, in relazione al problema dichiarato, ${problemaTrimmed}, questi sono i punti distonici: ${elenco}. Da quale di questi punti vorresti partire?`
+        : `Caro inconscio di ${nome}, questi sono i punti distonici: ${elenco}. Da quale di questi punti vorresti partire?`;
       await voiceService.speak(openingPrompt);
       if (guard.isCancelled()) return;
 
+      let chosenPunto: PuntoKey | null = null;
       for (const punto of Object.keys(puntiMapping) as PuntoKey[]) {
         if (nonApplicabili[punto]) {
           currentPuntiDistonici[punto] = 'NON_APPLICABILE';
           continue;
         }
-        setMessage(`Indagine in corso: ${puntiMapping[punto]}...`);
-        const text = `Caro inconscio, sei soddisfatto di come ${nome} sta gestendo ${puntiVoiceMapping[punto]}? Sì o No? Attendo risposta.`;
+        setMessage(`Vuoi partire da: ${puntiMapping[punto]}?`);
+        const text = `Vuoi partire da ${puntiVoiceMapping[punto]}? Sì o no. Attendo risposta.`;
         const res = await voiceService.askQuestionWithSingleRetry(text);
         if (guard.isCancelled()) return;
 
-        setResults(prev => ({ ...prev, [punto]: res.response || 'NON_RILEVATO' }));
-        currentPuntiDistonici[punto] = res.response || 'NON_RILEVATO';
+        if (res.response === 'SI') {
+          chosenPunto = punto;
+          break;
+        }
         if (!await guard.delay(1200)) return;
       }
 
-      setUserData(prev => ({
-        ...prev,
-        puntiDistonici: currentPuntiDistonici as any
-      }));
-
-      // In analogic disciplines, 'NO' means dissatisfaction / distonic point
-      const nonSoddisfatti = applicableKeys.filter(k => currentPuntiDistonici[k] === 'NO');
-      const hasMissingApplicable = applicableKeys.some(k => currentPuntiDistonici[k] !== 'SI' && currentPuntiDistonici[k] !== 'NO');
-
-      if (nonSoddisfatti.length === 0) {
-        if (hasMissingApplicable) {
-          setSelectedPunto('');
-          setMessage('Alcune aree applicabili non sono state rilevate. Puoi ripetere il test per completare tutte le risposte.');
-          setStatus('SUCCESS');
-          setUserData(prev => ({
-            ...prev,
-            puntoDistonicoFinale: '',
-            completedTests: { ...prev.completedTests, puntiDistonici: false }
-          }));
-        } else {
-          await completeTest(
-            'Nessun punto distonico',
-            applicableKeys.length === 5
-              ? 'Ottimo! Nessun punto distonico rilevato: tutte e 5 le aree risultano in equilibrio.'
-              : 'Ottimo! Nessun punto distonico rilevato nelle aree applicabili.'
-          );
-        }
-      } else if (nonSoddisfatti.length === 1) {
-        const unicoPunto = puntiMapping[nonSoddisfatti[0]];
-        await completeTest(unicoPunto, `Punto distonico identificato: ${unicoPunto}.`);
+      if (chosenPunto) {
+        (Object.keys(puntiMapping) as PuntoKey[]).forEach(k => {
+          currentPuntiDistonici[k] = nonApplicabili[k]
+            ? 'NON_APPLICABILE'
+            : k === chosenPunto
+              ? 'NO'
+              : '';
+        });
+        setResults(currentPuntiDistonici);
+        setUserData(prev => ({
+          ...prev,
+          puntiDistonici: currentPuntiDistonici as any
+        }));
+        const chosenLabel = puntiMapping[chosenPunto];
+        await completeTest(chosenLabel, `Punto distonico da cui partire: ${chosenLabel}.`);
       } else {
-        // More than 1 distonic point: ask unconscious which one is priority
-        setStatus('SELECTING');
-        setMessage('Sono emersi più punti distonici. Identifichiamo quello prioritario...');
-        await voiceService.speak("Sono emerse più aree distoniche. Ora determiniamo quale desideri risolvere prima.");
+        (Object.keys(puntiMapping) as PuntoKey[]).forEach(k => {
+          currentPuntiDistonici[k] = nonApplicabili[k] ? 'NON_APPLICABILE' : '';
+        });
+        const noChoiceMsg = 'Non hai indicato un punto da cui partire. Puoi ripetere il test quando vuoi.';
+        setResults(currentPuntiDistonici);
+        setSelectedPunto('');
+        setMessage(noChoiceMsg);
+        setStatus('SUCCESS');
+        setUserData(prev => ({
+          ...prev,
+          puntiDistonici: currentPuntiDistonici as any,
+          puntoDistonicoFinale: '',
+          completedTests: { ...prev.completedTests, puntiDistonici: false }
+        }));
         if (guard.isCancelled()) return;
-
-        let identifiedPunto = '';
-        for (const punto of nonSoddisfatti) {
-          const nomeArea = puntiMapping[punto];
-          setMessage(`Vuoi risolvere subito: ${nomeArea}?`);
-          const priorityRes = await voiceService.askQuestionWithSingleRetry(`Vuoi risolvere ${nomeArea}? Sì o no, attendo risposta.`);
-          if (guard.isCancelled()) return;
-          if (priorityRes.response === 'SI') {
-            identifiedPunto = nomeArea;
-            break;
-          }
-        }
-
-        if (!identifiedPunto) {
-          const noPriorityMsg = "Non c'è una priorità chiara tra i punti distonici emersi. Ti invito a riprovare in un altro giorno.";
-          setSelectedPunto('');
-          setMessage(noPriorityMsg);
-          setStatus('SUCCESS');
-          setUserData(prev => ({
-            ...prev,
-            puntoDistonicoFinale: '',
-            completedTests: { ...prev.completedTests, puntiDistonici: true }
-          }));
-          try {
-            await voiceService.speak(noPriorityMsg);
-          } catch { /* ignore */ }
-          return;
-        }
-
-        await completeTest(identifiedPunto, `Punto distonico prioritario: ${identifiedPunto}.`);
+        try {
+          await voiceService.speak(noChoiceMsg);
+        } catch { /* ignore */ }
       }
     } catch (error) {
       console.error(error);
@@ -356,14 +330,14 @@ const TestPuntiDistonici: React.FC<ScreenProps> = ({ setPage }) => {
             <span className="text-cyan-800 font-bold uppercase tracking-widest text-xs">Calibrazione in corso...</span>
           </div>
         )}
-        {(status === 'TESTING' || status === 'SELECTING') && (
+        {status === 'TESTING' && (
           <div className="flex items-center space-x-3 bg-blue-50 border border-blue-200 px-5 py-3 rounded-xl">
             <svg className="animate-spin h-5 w-5 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
               <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
               <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
             </svg>
             <span className="text-blue-800 font-bold text-sm">
-              {status === 'TESTING' ? 'Test delle 5 aree in corso...' : 'Scelta dell\'area prioritaria...'}
+              Test dei punti distonici in corso...
             </span>
           </div>
         )}
@@ -463,7 +437,7 @@ const TestPuntiDistonici: React.FC<ScreenProps> = ({ setPage }) => {
       <TestControls
         onRepeat={handleRepeat}
         onExit={handleExit}
-        showControls={status === 'TESTING' || status === 'SELECTING'}
+        showControls={status === 'TESTING'}
       />
     </div>
   );
