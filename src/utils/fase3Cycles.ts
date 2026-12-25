@@ -69,6 +69,16 @@ export interface Fase3LocalStore {
 
 export const FASE3_STORAGE_KEY = 'analogista_fase3_local_v1';
 
+function isSingleSelectedPuntiDistonici(userData: UserData): boolean {
+  const pd = userData.puntiDistonici;
+  const puntoFinale = (userData.puntoDistonicoFinale || '').trim();
+  if (!puntoFinale || /nessun/i.test(puntoFinale)) return false;
+  const values = PUNTI_DISTONICI_META.map(({ key }) => pd?.[key] ?? '');
+  const noCount = values.filter((v) => v === 'NO').length;
+  const othersValid = values.every((v) => v === 'NO' || v === '' || v === 'NON_APPLICABILE');
+  return noCount === 1 && othersValid;
+}
+
 export function validateDraftT0(userData: UserData): {
   isValid: boolean;
   items: Phase1ValidationItem[];
@@ -172,6 +182,8 @@ export function validateDraftT0(userData: UserData): {
   const pdValues = PUNTI_DISTONICI_META.map(({ key }) => pd?.[key]);
   const allPdResolved = pdValues.every((v) => v === 'SI' || v === 'NO' || v === 'NON_APPLICABILE');
   const hasApplicablePd = pdValues.some((v) => v === 'SI' || v === 'NO');
+  const isSingleSelectedPd = isSingleSelectedPuntiDistonici(userData);
+  const puntoDistonicoFinale = (userData.puntoDistonicoFinale || '').trim();
   if (!done.puntiDistonici) {
     items.push({
       id: 'puntiDistonici',
@@ -179,6 +191,13 @@ export function validateDraftT0(userData: UserData): {
       status: 'missing',
       summaryText: 'Non ancora eseguito',
       reason: 'Completa il Test dei Punti Distonici.',
+    });
+  } else if (isSingleSelectedPd) {
+    items.push({
+      id: 'puntiDistonici',
+      label: '4. Test Punti Distonici',
+      status: 'valid',
+      summaryText: `Punto da cui partire: ${puntoDistonicoFinale}`,
     });
   } else if (!allPdResolved || !hasApplicablePd) {
     items.push({
@@ -241,8 +260,12 @@ export function buildT0SnapshotFromUserData(
   cycleNumber: number,
   source: 'firestore' | 'local'
 ): Fase3T0Snapshot {
-  const mapPd = (v: string | undefined): PuntiAreaValid =>
-    v === 'SI' || v === 'NO' || v === 'NON_APPLICABILE' ? v : 'NO';
+  const isSingleSelectedPd = isSingleSelectedPuntiDistonici(userData);
+  const mapPd = (v: string | undefined): PuntiAreaValid => {
+    if (v === 'SI' || v === 'NO' || v === 'NON_APPLICABILE') return v;
+    if (isSingleSelectedPd && (v === '' || v === undefined)) return 'SI';
+    return 'NO';
+  };
   const mapBin = (v: string | undefined): 'SI' | 'NO' => (v === 'SI' ? 'SI' : 'NO');
 
   return {
