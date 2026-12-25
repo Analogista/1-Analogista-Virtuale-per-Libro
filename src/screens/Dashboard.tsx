@@ -18,6 +18,7 @@ import IndagineSingola from './IndagineSingola';
 import RicercaCause from './RicercaCause';
 import Fase3Prova from './Fase3Prova';
 import { BookConsole } from '../components/BookConsole';
+import { InstallHint } from '../components/InstallHint';
 import { AdvancedVoiceService } from '../services/AdvancedVoiceService';
 
 interface ScreenProps {
@@ -279,6 +280,8 @@ const Dashboard: React.FC = () => {
           </button>
         </section>
       )}
+
+      <InstallHint />
 
       {/* 3. PRIMA DEI TEST: COME POSIZIONARSI E CALIBRAZIONE (CON AVVERTENZE SEMPRE VISIBILI) */}
       <section className="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 shadow-md border-2 border-slate-800 space-y-4">
