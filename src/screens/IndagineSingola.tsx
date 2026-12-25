@@ -664,6 +664,11 @@ const IndagineSingola: React.FC<ScreenProps> = ({ setPage }) => {
       {openingMode !== 'PREREQUISITI_MANCANTI' && (
         <div className="my-3 p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-2.5">
           <div className="flex flex-wrap items-center gap-2">
+            {validProblema && (
+              <span className="inline-block text-xs font-bold text-indigo-950 bg-white border border-indigo-200 rounded-lg px-3 py-1">
+                Problema dichiarato: {validProblema}
+              </span>
+            )}
             {activeSigillo && (
               <span className="inline-block text-xs font-bold text-indigo-950 bg-white border border-indigo-200 rounded-lg px-3 py-1">
                 {activeSigillo.isPriority ? 'Sigillo prioritario: ' : 'Sigillo secondario: '}
@@ -673,11 +678,6 @@ const IndagineSingola: React.FC<ScreenProps> = ({ setPage }) => {
             {validPunto && (
               <span className="inline-block text-xs font-bold text-indigo-950 bg-white border border-indigo-200 rounded-lg px-3 py-1">
                 Punto distonico: {validPunto}
-              </span>
-            )}
-            {!activeSigillo && validProblema && (
-              <span className="inline-block text-xs font-bold text-indigo-950 bg-white border border-indigo-200 rounded-lg px-3 py-1">
-                Problema dichiarato: {validProblema}
               </span>
             )}
           </div>
